@@ -173,7 +173,7 @@ for codigo in cursos_filtrados[COL_CODIGO]:
 # ---------- 8. PREGUNTA 3: BUSCAR EL CURSO (por código o por nombre) ----------
 
 st.header("4. Elige un curso")
-busqueda = st.text_input("Escribe el código o el nombre del curso (ej. CCO202 o pensamiento computacional):")
+busqueda = st.text_input("Escribe el código o el nombre del curso (ej. 1CCO19 o pensamiento computacional):")
 
 # Pasamos lo que escribió el usuario a minúsculas y sin tildes,
 # así "Pensamiento", "PENSAMIENTO" y "pensamiento" se buscan igual
