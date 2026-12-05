@@ -141,7 +141,7 @@ st.write("✅ Cumples el requisito de estos cursos:")
 st.dataframe(datos.loc[filas_elegidas][columnas_lista], hide_index=True)
 
 if len(filas_especiales) > 0:
-    st.write("⚠️ Estos cursos tienen un requisito especial; verifica en tu plan de estudios si ya lo cumples:")
+    st.write("⚠️ Estos cursos tienen un requisito especial. Verifica en tu plan de estudios si ya lo cumples:")
     st.dataframe(datos.loc[filas_especiales][columnas_lista], hide_index=True)
 
 # Juntamos las dos listas: se puede consultar cualquiera de esos cursos
@@ -152,4 +152,101 @@ codigos_validos = []
 for codigo in cursos_filtrados[COL_CODIGO]:
     codigos_validos.append(str(codigo).strip().upper())
 
+    filas_jp = []
+    # Recorremos según la cantidad de horarios de práctica
+    for i in range(len(horarios_jp)):
+        fila_jp = {"Horario de práctica": horarios_jp[i].strip()}
+        # Si faltan datos en alguna columna, usamos "-"
+        if i < len(jps):
+            fila_jp["Jefe de práctica"] = jps[i].strip()
+        else:
+            fila_jp["Jefe de práctica"] = "-"
+        if i < len(calificaciones_jp):
+            fila_jp["Calificación JP"] = calificaciones_jp[i].strip()
+        else:
+            fila_jp["Calificación JP"] = "-"
+        if i < len(correos_jp):
+            fila_jp["Correo JP"] = correos_jp[i].strip()
+        else:
+            fila_jp["Correo JP"] = "-"
+        filas_jp.append(fila_jp)
+ 
+    st.dataframe(pd.DataFrame(filas_jp), hide_index=True)
+elif practica == 0:
+    st.write("Este curso no tiene clase práctica.")
+else:
+    st.write("No hay información de clase práctica para este curso.")
+ 
+ 
+# ---------- 13. GRÁFICOS DE PASTEL: PESO DE LAS EVALUACIONES ----------
+st.header("7. ¿Cómo evalúa cada docente?")
+ 
+# Revisamos si el Excel ya tiene las columnas de pesos
+tiene_pesos = False
+for columna in COLUMNAS_PESOS:
+    if columna in datos.columns:
+        tiene_pesos = True
+ 
+if tiene_pesos == False:
+    st.info("Agrega al Excel las columnas 'peso pc', 'peso entregas', 'peso parcial' y 'peso final' para ver los gráficos.")
+else:
+    # Una figura con un gráfico de pastel por docente, uno al lado del otro
+    figura, ejes = plt.subplots(1, cantidad_docentes, figsize=(4 * cantidad_docentes, 4.5), squeeze=False)
+ 
+    numero = 0
+    for indice, docente in tabla_docentes.iterrows():
+        eje = ejes[0][numero]
+        valores = []
+        colores = []
+        # Solo dibujamos las evaluaciones que tienen peso mayor a 0
+        for j in range(len(COLUMNAS_PESOS)):
+            peso = docente[COLUMNAS_PESOS[j]]
+            if peso.replace(".", "", 1).isdigit() and float(peso) > 0:
+                valores.append(float(peso))
+                colores.append(COLORES_PESOS[j])
+ 
+        if len(valores) > 0:
+            eje.pie(valores, colors=colores, autopct="%1.0f%%", startangle=90,
+                    textprops={"color": "white", "weight": "bold"})
+        else:
+            eje.text(0.5, 0.5, "Sin datos", ha="center")
+            eje.axis("off")
+        eje.set_title(f"{docente['horario']}\n{docente['docente']}", fontsize=9)
+        numero = numero + 1
+ 
+    # Leyenda con los mismos colores para todos los gráficos
+    cuadros = []
+    for j in range(len(ETIQUETAS_PESOS)):
+        cuadros.append(plt.Rectangle((0, 0), 1, 1, color=COLORES_PESOS[j]))
+    figura.legend(cuadros, ETIQUETAS_PESOS, loc="lower center", ncol=4)
+ 
+    st.pyplot(figura)
+ 
+ 
+# ---------- 14. MAPA DE LA FACULTAD ----------
+st.header("8. Lugares importantes de la facultad")
+ 
+if "ubicaciones" in hojas:                                       # solo si existe la hoja "ubicaciones"
+    lugares = pd.read_excel(ARCHIVO, sheet_name="ubicaciones")
+    st.dataframe(lugares.drop(columns=["latitud", "longitud"]), hide_index=True)
+ 
+    # Centramos el mapa en el promedio de todas las coordenadas
+    mapa = folium.Map(location=[lugares["latitud"].mean(), lugares["longitud"].mean()], zoom_start=18)
+ 
+    # Un marcador con ventana emergente por cada lugar
+    for indice, lugar in lugares.iterrows():
+        texto_popup = (f"<b>{lugar['servicio']}</b><br>"
+                       f"🕒 {lugar['horario de atención']}<br>"
+                       f"☎️ {lugar['teléfono']} anexo {lugar['anexo']}<br>"
+                       f"✉️ {lugar['correo']}")
+        folium.Marker(
+            location=[lugar["latitud"], lugar["longitud"]],
+            popup=folium.Popup(texto_popup, max_width=250),
+            tooltip=lugar["servicio"],
+        ).add_to(mapa)
+ 
+    st_folium(mapa, width=700, height=450)
+else:
+    st.info("Agrega al Excel una hoja llamada 'ubicaciones' para ver el mapa.")
+ 
 
