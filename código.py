@@ -1,23 +1,167 @@
-# Librería principal para desarrollar aplicaciones web con Streamlit.
-import streamlit as st
-# Herramienta para crear menús de navegación personalizados en Streamlit.
-from streamlit_option_menu import option_menu
-# Este módulo permite incrustar componentes personalizados escritos en HTML, CSS y JavaScript dentro de una aplicación.
-# components.html() permite mostrar código HTML interactivo directamente en la interfaz.
-import streamlit.components.v1 as components
+# ------------------------------------------------------------
+# ENCUENTRA TU PRÓXIMOS CURSOS DE FACU
+# Proyecto académico de Pensamiento Computacional
+# Página web interactiva desarrollada con GitHub + Streamlit
+# ------------------------------------------------------------
 
+# ------------------------------------------------------------
+# 1. IMPORTACIÓN DE LIBRERÍAS
+# ------------------------------------------------------------
+
+import unicodedata
+import requests
 import pandas as pd
-import base64
-# Importamos Path para verificar si las imágenes existen antes de mostrarlas.
-# De esta manera, la página no se detendrá si todavía falta subir alguna imagen.
-from pathlib import Path
+import plotly.express as px
+import streamlit as st
+from streamlit_option_menu import option_menu
 
-# Abrimos la imagen que utilizaremos como fondo de la portada.
-with open("fondoinicio.png", "rb") as archivo_imagen:
-    # Convertimos la imagen a texto para que pueda mostrarse dentro del CSS.
-    imagen_codificada = base64.b64encode(
-        archivo_imagen.read()
-    ).decode()
+
+# ------------------------------------------------------------
+# 2. CONFIGURACIÓN GENERAL DE LA PÁGINA
+# ------------------------------------------------------------
+
+st.set_page_config(
+  page_title="Encuentra tus próximos cursos de comunica",
+  page_icon="👩🏽‍💻",
+  layout="wide"
+)
+
+
+
+# ------------------------------------------------------------
+# 3. ESTILOS VISUALES
+# ------------------------------------------------------------
+
+st.markdown(
+  """
+  <style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+  html, body, [class*="css"] {
+    font-family: 'Poppins', sans-serif;
+  }
+
+  .stApp {
+    background: linear-gradient(135deg, #fff0f7 0%, #ffe4ef 45%, #fff9fc 100%);
+  }
+
+  .hero {
+    background: rgba(255, 255, 255, 0.88);
+    padding: 42px 48px;
+    border-radius: 34px;
+    border: 1px solid #ffd3e5;
+    box-shadow: 0px 10px 32px rgba(168, 64, 118, 0.12);
+    margin-bottom: 32px;
+    text-align: center;
+  }
+
+  .main-title {
+    font-family: 'Poppins', sans-serif;
+    font-size: 66px;
+    line-height: 1.08;
+    font-weight: 800;
+    color: #7a2950;
+    margin-bottom: 14px;
+    letter-spacing: -1.2px;
+    text-align: center;
+  }
+
+  .subtitle {
+    font-family: 'Poppins', sans-serif;
+    font-size: 22px;
+    color: #8a5570;
+    font-weight: 500;
+    max-width: 900px;
+    margin: auto;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .section-card {
+    background-color: rgba(255, 255, 255, 0.96);
+    padding: 30px;
+    border-radius: 26px;
+    border: 1px solid #ffd3e5;
+    box-shadow: 0px 8px 26px rgba(168, 64, 118, 0.13);
+    margin-bottom: 20px;
+  }
+
+  .cover-card {
+    width: 265px;
+    min-height: 380px;
+    background: linear-gradient(160deg, #f7b7cf, #e98ab3);
+    border-radius: 24px;
+    padding: 32px;
+    border: 2px solid white;
+    box-shadow: 0px 12px 28px rgba(168, 64, 118, 0.22);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .cover-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #6d2145;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .cover-footer {
+    margin-top: 35px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #934f70;
+    font-weight: 600;
+  }
+
+  div.stButton > button:first-child {
+    background: linear-gradient(135deg, #ec6dad, #b83270);
+    color: white;
+    border: none;
+    border-radius: 18px;
+    padding: 0.85rem 1.35rem;
+    font-weight: 800;
+    font-size: 18px;
+    box-shadow: 0px 7px 20px rgba(184, 50, 112, 0.25);
+  }
+
+  div.stButton > button:first-child:hover {
+    background: linear-gradient(135deg, #f47eb9, #c13f7d);
+    color: white;
+    border: none;
+    transform: translateY(-1px);
+  }
+
+  h1, h2, h3 {
+    color: #573145;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  .stSelectbox label {
+    color: #573145 !important;
+    font-weight: 700 !important;
+  }
+
+  .metric-box {
+    background-color: rgba(255,255,255,0.92);
+    padding: 18px;
+    border-radius: 20px;
+    border: 1px solid #ffd3e5;
+    text-align: center;
+    box-shadow: 0px 5px 16px rgba(168, 64, 118, 0.10);
+  }
+
+  .footer {
+    color: #8a5570;
+    font-size: 14px;
+  }
+  </style>
+  """,
+  unsafe_allow_html=True
+)
 
 
 st.markdown(
@@ -47,8 +191,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.markdown('<div class="titulo">M&M</div>', unsafe_allow_html=True)
-st.markdown('<div class="subtitulo">THINGS</div>', unsafe_allow_html=True)
+st.markdown('<div class="titulo">MODO MATRÍCULA</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitulo">FCAC</div>', unsafe_allow_html=True)
 
 # Aplicamos la imagen como fondo general de la página.
 st.markdown(
