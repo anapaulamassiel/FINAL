@@ -189,7 +189,8 @@ st.markdown(
 
 #Luego de haber personalizado nuestra página, creamos la barra horizontal
 with st.sidebar:
-     opciones_2 = option_menu, menu_title="Selecciona una sección: ", options=['Presentación', 'Experiencia', 'Gráficos'], icons=['0-circle','1-circle', '2-circle'], menu_icon="cast", default_index=0, orientation="horizontal
+     opciones = option_menu("Bienvenidx a nuestro blog",['Nosotras', 'Experiencia', 'Resultados'] ,  
+          icons=['0-circle','1-circle', '2-circle'], menu_icon="cast", default_index=0, orientation="horizontal")
           
 
 
