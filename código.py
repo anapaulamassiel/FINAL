@@ -186,7 +186,7 @@ if "silabo" in datos.columns and str(curso["silabo"]) not in SIN_DATO:
 # Cada posición de la lista corresponde al mismo docente en todas las columnas
 listas = {}   # diccionario: nombre de columna -> lista de valores
 
-for columna in COLUMNAS_DOCENTE + COLUMNAS_PESOS:
+for columna in COLUMNAS_DOCENTE:
     valores = []
     if columna in datos.columns:                 # solo si la columna existe en el Excel
         texto = str(curso[columna])
@@ -207,7 +207,7 @@ tabla_docentes = []   # lista de diccionarios, uno por docente
 
 for i in range(cantidad_docentes):
     docente = {}
-    for columna in COLUMNAS_DOCENTE + COLUMNAS_PESOS:
+    for columna in COLUMNAS_DOCENTE:
         # si a una columna le faltan valores, ponemos "-" para que no haya error
         if i < len(listas[columna]):
             docente[columna] = listas[columna][i]
