@@ -162,34 +162,6 @@ st.markdown(
   unsafe_allow_html=True
 )
 
-
-st.markdown(
-    """
-    <style>
-    .titulo{
-        text-align:center;
-        color:#ED1C2E;
-        font-size:110px;
-        font-weight:900;
-        letter-spacing:12px;
-        text-shadow:
-            0 0 8px #ff2d4d,
-            0 0 25px rgba(237,28,46,.9);
-    }
-
-    .subtitulo{
-        text-align:center;
-        color:#ED1C2E;
-        font-size:80px;
-        font-weight:900;
-        letter-spacing:20px;
-        margin-top:-35px;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-
 st.markdown('<div class="titulo">MODO MATRÍCULA</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitulo">FCAC</div>', unsafe_allow_html=True)
 
@@ -204,7 +176,6 @@ st.markdown(
                 rgba(5, 1, 8, 0.60),
                 rgba(5, 1, 8, 0.88)
             ),
-           url("data:image/png;base64,{imagen_codificada}");
         background-size: cover;
         background-position: center top;
         background-attachment: fixed;
