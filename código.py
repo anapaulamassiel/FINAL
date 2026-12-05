@@ -188,10 +188,11 @@ st.markdown(
 
 
 #Luego de haber personalizado nuestra página, creamos la barra horizontal
-menu_title="Selecciona una sección: ", 
-paginas = ["Inicio", "Mapa", "Recomendaciones", "Ranking", "¿Sin tiempo de elegir?"]
-icons=['0-circle','1-circle', '2-circle'], 
-menu_icon="cast", default_index=0, orientation="horizontal")
+with st.sidebar:
+    opciones = option_menu("Bienvenidx a nuestro blog",['Nosotras', 'Experiencia', 'Resultados'] , 
+        icons=['1-circle','2-circle', '3-circle'], menu_icon="bookmark-heart", default_index=0)
+        menu_title="Selecciona una sección: ",  
+
 # Creamos botones de navegación tomando la lista de páginas
 pagina_seleccionada = st.sidebar.selectbox('Selecciona una página', paginas)
 
