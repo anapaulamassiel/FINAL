@@ -20,11 +20,10 @@ from streamlit_option_menu import option_menu
 # ------------------------------------------------------------
 
 st.set_page_config(
-  page_title="Encuentra tus próximos cursos de comunica",
+  page_title="Buscador de cursos FCAC 2026-2",
   page_icon="👩🏽‍💻",
   layout="wide"
 )
-
 
 
 # ------------------------------------------------------------
@@ -186,11 +185,3 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-
-#Luego de haber personalizado nuestra página, creamos la barra horizontal
-with st.sidebar:
-    with st.expander("Selecciona una sección", expanded=True): #Utilizamos st.expander para que el menu pueda ocultarse o mostrarse
-        opciones = option_menu (
-            menu_title=None, # Utilizamos None para que no aparesca el titulo/encabezado del menú
-            options=['Presentación', 'Discografía', 'Filmografía', 'Game', 'Espresso'], 
-            icons=['suit-heart-fill', 'suit-heart-fill', 'suit-heart-fill', 'suit-heart-fill', 'suit-heart-fill'], nu_icon="bookmark-heart", default_index=0)
