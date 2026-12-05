@@ -307,28 +307,28 @@ else:
 
 # ---------- 14. MAPA DE LA FACULTAD ----------
 st.header("8. Lugares importantes de la facultad")
- 
-if "ubicaciones" in hojas:                                       # solo si existe la hoja "ubicaciones"
-    lugares = pd.read_excel(ARCHIVO, sheet_name="ubicaciones")
-    st.dataframe(lugares.drop(columns=["latitud", "longitud"]), hide_index=True)
- 
-    # Centramos el mapa en el promedio de todas las coordenadas
-    mapa = folium.Map(location=[lugares["latitud"].mean(), lugares["longitud"].mean()], zoom_start=18)
- 
-    # Un marcador con ventana emergente por cada lugar
-    for indice, lugar in lugares.iterrows():
-        texto_popup = (f"<b>{lugar['servicio']}</b><br>"
-                       f"🕒 {lugar['horario de atención']}<br>"
-                       f"☎️ {lugar['teléfono']} anexo {lugar['anexo']}<br>"
-                       f"✉️ {lugar['correo']}")
-        folium.Marker(
-            location=[lugar["latitud"], lugar["longitud"]],
-            popup=folium.Popup(texto_popup, max_width=250),
-            tooltip=lugar["servicio"],
-        ).add_to(mapa)
- 
-    st_folium(mapa, width=700, height=450)
-else:
-    st.info("Agrega al Excel una hoja llamada 'ubicaciones' para ver el mapa.")
- 
+
+#Leemos nuestra segunda base de datos de los servicios de la facultad
+lugares = pd.read_excel("ubicaciones.xlsx")
+
+# Mostramos la tabla de servicios, sin las columnas de coordenadas
+st.dataframe(lugares.drop(columns=["latitud", "longitud"]), hide_index=True)
+
+# Centramos el mapa en el promedio de todas las coordenadas
+mapa = folium.Map(location=[lugares["latitud"].mean(), lugares["longitud"].mean()], zoom_start=18)
+
+# Un marcador con ventana emergente por cada lugar
+for indice, lugar in lugares.iterrows():
+    texto_popup = (f"<b>{lugar['servicio']}</b><br>"
+                   f"🕒 {lugar['horario de atención']}<br>"
+                   f"☎️ {lugar['teléfono']} anexo {lugar['anexo']}<br>"
+                   f"✉️ {lugar['correo']}")
+    folium.Marker(
+        location=[lugar["latitud"], lugar["longitud"]],
+        popup=folium.Popup(texto_popup, max_width=250),
+        tooltip=lugar["servicio"],
+    ).add_to(mapa)
+
+# Mostramos el mapa de folium dentro de la página
+st_folium(mapa, width=700, height=450)
 
