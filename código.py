@@ -124,7 +124,7 @@ for indice, fila in datos.iterrows():                       # recorremos cada cu
                 filas_elegidas.append(indice)
 
 
-# ---------- 6. LISTA DE CURSOS DISPONIBLES ----------
+# ---------- 7. LISTA DE CURSOS DISPONIBLES ----------
 st.header("3. Cursos que puedes llevar")
 
 if len(filas_elegidas) == 0 and len(filas_especiales) == 0:
@@ -176,53 +176,145 @@ elif practica == 0:
     st.write("Este curso no tiene clase práctica.")
 else:
     st.write("No hay información de clase práctica para este curso.")
- 
- 
-# ---------- 13. GRÁFICOS DE PASTEL: PESO DE LAS EVALUACIONES ----------
-st.header("7. ¿Cómo evalúa cada docente?")
- 
-# Revisamos si el Excel ya tiene las columnas de pesos
-tiene_pesos = False
-for columna in COLUMNAS_PESOS:
-    if columna in datos.columns:
-        tiene_pesos = True
- 
-if tiene_pesos == False:
-    st.info("Agrega al Excel las columnas 'peso pc', 'peso entregas', 'peso parcial' y 'peso final' para ver los gráficos.")
-else:
-    # Una figura con un gráfico de pastel por docente, uno al lado del otro
-    figura, ejes = plt.subplots(1, cantidad_docentes, figsize=(4 * cantidad_docentes, 4.5), squeeze=False)
- 
-    numero = 0
-    for indice, docente in tabla_docentes.iterrows():
-        eje = ejes[0][numero]
-        valores = []
-        colores = []
-        # Solo dibujamos las evaluaciones que tienen peso mayor a 0
-        for j in range(len(COLUMNAS_PESOS)):
-            peso = docente[COLUMNAS_PESOS[j]]
-            if peso.replace(".", "", 1).isdigit() and float(peso) > 0:
-                valores.append(float(peso))
-                colores.append(COLORES_PESOS[j])
- 
-        if len(valores) > 0:
-            eje.pie(valores, colors=colores, autopct="%1.0f%%", startangle=90,
-                    textprops={"color": "white", "weight": "bold"})
+
+
+# ---------- 8. PREGUNTA 3: CÓDIGO DEL CURSO ----------
+st.header("4. Elige un curso")
+codigo_escrito = st.text_input("Escribe el código del curso (ej. CCO202):").strip().upper()
+
+# Streamlit vuelve a ejecutar el archivo cada vez que el usuario escribe,
+# por eso la pregunta se "repite" sola hasta que el código sea válido
+if codigo_escrito == "":
+    st.info("Escribe un código de la lista de arriba.")
+    st.stop()
+elif codigo_escrito not in codigos_validos:
+    st.error("Ese código no está en tu lista. Revisa e intenta de nuevo.")
+    st.stop()
+
+
+# ---------- 9. FICHA DEL CURSO ----------
+# Buscamos la fila del curso elegido
+for indice, fila in cursos_filtrados.iterrows():
+    if str(fila[COL_CODIGO]).strip().upper() == codigo_escrito:
+        curso = fila
+
+st.subheader(codigo_escrito)
+if "nombre" in datos.columns:
+    st.write("**Curso:**", curso["nombre"])
+st.write("**Tipo:**", curso["tipo"], " | **Créditos:**", curso["crédito"], " | **Requisito:**", curso[COL_REQUISITO])
+st.write("**Sumilla:**", curso["sumilla"])
+if "silabo" in datos.columns and str(curso["silabo"]) not in SIN_DATO:
+    st.link_button("📄 Ver sílabo (PDF)", str(curso["silabo"]))
+
+
+# ---------- 10. SEPARAR LOS DATOS POR COMAS ----------
+# Ejemplo: "Ana, Jorge" -> ["Ana", "Jorge"]
+# Cada posición de la lista corresponde al mismo docente en todas las columnas
+listas = {}   # diccionario: nombre de columna -> lista de valores
+
+for columna in COLUMNAS_DOCENTE + COLUMNAS_PESOS:
+    valores = []
+    if columna in datos.columns:                 # solo si la columna existe en el Excel
+        texto = str(curso[columna])
+        if texto != "nan":                       # celda vacía
+            for parte in texto.split(","):
+                valores.append(parte.strip())    # quitamos los espacios de cada valor
+    listas[columna] = valores
+
+cantidad_docentes = len(listas["docente"])
+
+if cantidad_docentes == 0:
+    st.warning("⚠️ Este curso no tiene horarios disponibles en 2026-2.")
+    st.stop()
+
+
+# ---------- 11. ARMAR UNA TABLA CON UN DOCENTE POR FILA ----------
+tabla_docentes = []   # lista de diccionarios, uno por docente
+
+for i in range(cantidad_docentes):
+    docente = {}
+    for columna in COLUMNAS_DOCENTE + COLUMNAS_PESOS:
+        # si a una columna le faltan valores, ponemos "-" para que no haya error
+        if i < len(listas[columna]):
+            docente[columna] = listas[columna][i]
         else:
-            eje.text(0.5, 0.5, "Sin datos", ha="center")
-            eje.axis("off")
-        eje.set_title(f"{docente['horario']}\n{docente['docente']}", fontsize=9)
-        numero = numero + 1
- 
-    # Leyenda con los mismos colores para todos los gráficos
-    cuadros = []
-    for j in range(len(ETIQUETAS_PESOS)):
-        cuadros.append(plt.Rectangle((0, 0), 1, 1, color=COLORES_PESOS[j]))
-    figura.legend(cuadros, ETIQUETAS_PESOS, loc="lower center", ncol=4)
- 
-    st.pyplot(figura)
- 
- 
+            docente[columna] = "-"
+
+    # Convertimos la calificación a número; "NT" o "NA" quedan como 0 para el ranking
+    calificacion = docente["calificación docente"]
+    if calificacion not in SIN_DATO and calificacion.replace(".", "", 1).isdigit():
+        docente["puntaje"] = float(calificacion)
+    else:
+        docente["puntaje"] = 0
+
+    tabla_docentes.append(docente)
+
+# Pasamos la lista a un DataFrame de pandas y lo ordenamos de mayor a menor calificación
+tabla_docentes = pd.DataFrame(tabla_docentes)
+tabla_docentes = tabla_docentes.sort_values("puntaje", ascending=False)
+
+
+# ---------- 12. RANKING DE DOCENTES ----------
+st.header("5. Docentes y horarios (ranking según encuesta docente)")
+
+mejor = tabla_docentes.iloc[0]   # la primera fila es la de mayor calificación
+if mejor["puntaje"] > 0:
+    st.success(f"⭐ Mejor calificado: {mejor['docente']} – horario {mejor['horario']} ({mejor['calificación docente']})")
+else:
+    st.info("Ningún docente de este curso tiene calificación publicada (NT/NA).")
+
+puesto = 1
+for indice, docente in tabla_docentes.iterrows():
+    st.markdown("---")
+    st.markdown(f"**#{puesto} · {docente['docente']}**")
+
+    # Foto del profesor (solo si hay un enlace)
+    if docente["foto profesor"].startswith("http"):
+        st.image(docente["foto profesor"], width=120)
+
+    st.write("🕒 **Horario:**", docente["horario"])
+    st.write("⭐ **Calificación docente:**", docente["calificación docente"])
+    st.write("📊 **Promedio del ciclo pasado:**", docente["promedio "])
+    st.write("✉️ **Correo:**", docente["correo docente"])
+    puesto = puesto + 1
+
+# ---------- 13. CLASE PRÁCTICA (if / elif / else) ----------
+st.header("6. Clase práctica")
+practica = curso[COL_PRACTICA]
+
+if practica == 1:
+    # Separamos jefes de práctica, horarios, calificaciones y correos por comas
+    jps = str(curso[COL_JP]).split(",")
+    horarios_jp = str(curso[COL_HORARIO_JP]).split(",")
+    calificaciones_jp = str(curso["calificación jp"]).split(",")
+    correos_jp = str(curso["correo jp"]).split(",")
+
+    filas_jp = []
+    # Recorremos según la cantidad de horarios de práctica
+    for i in range(len(horarios_jp)):
+        fila_jp = {"Horario de práctica": horarios_jp[i].strip()}
+        # Si faltan datos en alguna columna, usamos "-"
+        if i < len(jps):
+            fila_jp["Jefe de práctica"] = jps[i].strip()
+        else:
+            fila_jp["Jefe de práctica"] = "-"
+        if i < len(calificaciones_jp):
+            fila_jp["Calificación JP"] = calificaciones_jp[i].strip()
+        else:
+            fila_jp["Calificación JP"] = "-"
+        if i < len(correos_jp):
+            fila_jp["Correo JP"] = correos_jp[i].strip()
+        else:
+            fila_jp["Correo JP"] = "-"
+        filas_jp.append(fila_jp)
+
+    st.dataframe(pd.DataFrame(filas_jp), hide_index=True)
+elif practica == 0:
+    st.write("Este curso no tiene clase práctica.")
+else:
+    st.write("No hay información de clase práctica para este curso.")
+
+
 # ---------- 14. MAPA DE LA FACULTAD ----------
 st.header("8. Lugares importantes de la facultad")
  
