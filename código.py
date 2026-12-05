@@ -306,29 +306,76 @@ else:
 
 
 # ---------- 14. MAPA DE LA FACULTAD ----------
+
 st.header("8. Lugares importantes de la facultad")
 
-#Leemos nuestra segunda base de datos de los servicios de la facultad
+#Leemos nuestra segunda base de datos de las ubicaciones/servicios de la facultad
 lugares = pd.read_excel("ubicaciones.xlsx")
 
-# Mostramos la tabla de servicios, sin las columnas de coordenadas
-st.dataframe(lugares.drop(columns=["latitud", "longitud"]), hide_index=True)
+# Quitamos los espacios al inicio y final de los nombres de columnas ("latitud " -> "latitud")
+lugares.columns = lugares.columns.str.strip()
 
-# Centramos el mapa en el promedio de todas las coordenadas
-mapa = folium.Map(location=[lugares["latitud"].mean(), lugares["longitud"].mean()], zoom_start=18)
+# Nombres de columnas de tu Excel
+COL_SERVICIO = "servicios de comunica"
+COL_IMAGEN = "imagen"
+COL_HORARIO = "horario de atención"
+COL_ANEXO = "anexo"
+COL_CORREO = "correo institucional"
+COL_LATITUD = "latitud"
+COL_LONGITUD = "longitud"
+COL_UBICACIÓN = "ubicación"
+COL_DESCRIPCION = "descripción"
 
-# Un marcador con ventana emergente por cada lugar
+# Diccionario: columna del Excel : texto que se verá en la ventana emergente
+EMOJIS = {
+    "horario de atención": "🕒 <b>Horario:</b>",
+    "anexo": "☎️ <b>Anexo:</b>",
+    "correo institucional": "✉️ <b>Correo:</b>",
+    "ubicación": "📍 <b>Ubicación:</b>",
+    "descripción": "📝",
+}
+
+# Creamos el mapa centrado en la Facultad de Comunicaciones (PUCP)
+mapa = folium.Map(location=[-12.0688, -77.0808], zoom_start=17)
+
+# Un marcador por cada servicio (bucle for)
 for indice, lugar in lugares.iterrows():
-    texto_popup = (f"<b>{lugar['servicio']}</b><br>"
-                   f"🕒 {lugar['horario de atención']}<br>"
-                   f"☎️ {lugar['teléfono']} anexo {lugar['anexo']}<br>"
-                   f"✉️ {lugar['correo']}")
-    folium.Marker(
-        location=[lugar["latitud"], lugar["longitud"]],
-        popup=folium.Popup(texto_popup, max_width=250),
-        tooltip=lugar["servicio"],
-    ).add_to(mapa)
+    latitud = lugar["latitud"]
+    longitud = lugar["longitud"]
 
-# Mostramos el mapa de folium dentro de la página
-st_folium(mapa, width=700, height=450)
+    # Solo ponemos el marcador si la fila tiene coordenadas
+    if not pd.isna(latitud) and not pd.isna(longitud):
+
+        # dividimos entre 10 hasta que sea una coordenada válida (bucle while)
+        while latitud < -90 or latitud > 90:
+            latitud = latitud / 10
+        while longitud < -180 or longitud > 180:
+            longitud = longitud / 10
+
+        #Añadimos el contenido de la ventana emergente
+        texto_popup = f"<h4>🐦‍⬛ {lugar[COL_SERVICIO]}</h4>"
+
+        # Foto del servicio (solo si hay un enlace)
+        if str(lugar[COL_IMAGEN]).startswith("http"):
+            texto_popup = texto_popup + f'<img src="{lugar[COL_IMAGEN]}" width="260" style="border-radius:8px;"><br><br>'
+
+        # Agregamos cada dato con su emoji, solo si la celda no está vacía
+        for columna in EMOJIS:
+            if columna in lugares.columns and not pd.isna(lugar[columna]):
+                texto_popup = texto_popup + f"{EMOJIS[columna]} {lugar[columna]}<br><br>"
+
+        # Caja con barra de desplazamiento, por si la descripción es larga
+        texto_popup = f'<div style="max-height:320px; overflow-y:auto; font-size:13px;">{texto_popup}</div>'
+
+        # Marcador azul con un cuervo blanco adentro
+        folium.Marker(
+            location=[latitud, longitud],
+            popup=folium.Popup(texto_popup, max_width=300),   # se abre al hacer clic
+            tooltip=lugar[COL_SERVICIO],                      # se ve al pasar el mouse
+            icon=folium.Icon(color="blue", icon="crow", prefix="fa", icon_color="white"),
+        ).add_to(mapa)
+
+# Mostramos el mapa dentro de la página
+# returned_objects=[] evita que la página se recargue cada vez que se hace clic en el mapa
+st_folium(mapa, width=700, height=500, returned_objects=[])
 
