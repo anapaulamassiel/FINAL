@@ -36,13 +36,15 @@ hojas = pd.ExcelFile(ARCHIVO).sheet_names
 datos = pd.read_excel(ARCHIVO, sheet_name=hojas[0])  
 # la primera hoja tiene los cursos
 
-# Nombres de las columnas tal como están en el Excel (algunas tienen un espacio al final)
-COL_CODIGO = "nombre de curso"
+# Nombres de las columnas tal como están en el Excel 
+COL_CODIGO = "código"
+COL_NOMBRE = "nombre"
 COL_ESPECIALIDAD = "especialidad "
 COL_PRACTICA = "clase práctica"
 COL_JP = "jp "
 COL_HORARIO_JP = "horario "     
 COL_REQUISITO = "curso requisito "
+
 # Columnas que tienen un valor por cada docente, separados por comas
 COLUMNAS_DOCENTE = ["docente", "horario", "calificación docente", "promedio ", "correo docente", "foto profesor"]
 
@@ -58,6 +60,21 @@ ESPECIALIDADES = {
 # Valores que significan "sin calificación" en el Excel
 SIN_DATO = ["NT", "NA", "-", "", "nan"]
 
+# Diccionario para quitar tildes, útil para cuando el usuario escriba su output sobre nombres del curso que quiera llevar
+TILDES = {"á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u"}
+
+# Creamos una columna nueva "busqueda" con el código + el nombre del curso,
+# todo en minúsculas y sin tildes. Sobre esta columna se harán las búsquedas.
+textos_busqueda = []
+for indice, fila in datos.iterrows():
+    texto = str(fila[COL_CODIGO])
+    if COL_NOMBRE in datos.columns:                 
+        texto = texto + " " + str(fila[COL_NOMBRE])
+    texto = texto.lower()                            # todo a minúsculas
+    for letra in TILDES:                             # quitamos las tildes una por una
+        texto = texto.replace(letra, TILDES[letra])
+    textos_busqueda.append(texto)
+datos["busqueda"] = textos_busqueda
 
 # ---------- 4. PREGUNTA 1: ESPECIALIDAD ----------
 st.header("1. Tu especialidad")
@@ -153,45 +170,78 @@ for codigo in cursos_filtrados[COL_CODIGO]:
     codigos_validos.append(str(codigo).strip().upper())
 
 
-# ---------- 8. PREGUNTA 3: CÓDIGO DEL CURSO ----------
+# ---------- 8. PREGUNTA 3: BUSCAR EL CURSO (por código o por nombre) ----------
+
 st.header("4. Elige un curso")
-codigo_escrito = st.text_input("Escribe el código del curso (ej. CCO202):").strip().upper()
+busqueda = st.text_input("Escribe el código o el nombre del curso (ej. CCO202 o pensamiento computacional):")
+
+# Pasamos lo que escribió el usuario a minúsculas y sin tildes,
+# así "Pensamiento", "PENSAMIENTO" y "pensamiento" se buscan igual
+busqueda = busqueda.strip().lower()
+for letra in TILDES:
+    busqueda = busqueda.replace(letra, TILDES[letra])
 
 # Streamlit vuelve a ejecutar el archivo cada vez que el usuario escribe,
-# por eso la pregunta se "repite" sola hasta que el código sea válido
-if codigo_escrito == "":
-    st.info("Escribe un código de la lista de arriba.")
+# por eso la pregunta se repetirá sola hasta que la búsqueda sea válida
+if busqueda == "":
+    st.info("Escribe el código o parte del nombre de un curso de la lista de arriba.")
     st.stop()
-elif codigo_escrito not in codigos_validos:
-    # Buscamos el código en TODA la base de datos para explicar por qué no aparece en tu lista
-    encontrado = False
+
+# Buscamos el texto dentro de los cursos que el alumno puede llevar 
+coincidencias = []
+for indice, fila in cursos_filtrados.iterrows():
+    if busqueda in fila["busqueda"]:
+        coincidencias.append(indice)
+
+if len(coincidencias) == 0:
+    # No está en su lista: lo buscamos en TODA la base de datos para explicar por qué
+    encontrados = []
     for indice, fila in datos.iterrows():
-        if str(fila[COL_CODIGO]).strip().upper() == codigo_escrito:
-            encontrado = True
+        if busqueda in fila["busqueda"]:
+            encontrados.append(indice)
+
+    if len(encontrados) == 0:
+        st.error("No encontramos ningún curso con ese código o nombre. Revisa que esté bien escrito.")
+    else:
+        st.error("Ese curso existe, pero no está en tu lista:")
+        for indice in encontrados:
+            fila = datos.loc[indice]
+            codigo = str(fila[COL_CODIGO]).strip().upper()
             especialidad_curso = str(fila[COL_ESPECIALIDAD]).strip()
             requisito = str(fila[COL_REQUISITO]).strip()
-
-# Mostramos el motivo según el caso
-    if encontrado == False:
-        st.error("Ese código no existe en la base de datos. Revisa que esté bien escrito.")
-    elif codigo_escrito in aprobados:
-        st.error("Marcaste este curso como aprobado, por eso no aparece en tu lista.")
-    elif especialidad_curso != especialidad_excel and especialidad_curso != "todos":
-        st.error(f"Ese curso es de otra especialidad ({especialidad_curso}).")
-    else:
-        st.error(f"Aún no cumples el requisito de este curso: {requisito}. "
-                 "Si ya lo aprobaste, márcalo en la pregunta 2.")
+            # Mostramos el motivo según el caso
+            if codigo in aprobados:
+                st.write(f"- **{codigo}**: lo marcaste como aprobado.")
+            elif especialidad_curso != especialidad_excel and especialidad_curso != "todos":
+                st.write(f"- **{codigo}**: es de otra especialidad ({especialidad_curso}).")
+            else:
+                st.write(f"- **{codigo}**: aún no cumples el requisito ({requisito}). "
+                         "Si ya lo aprobaste, márcalo en la pregunta 2.")
     st.stop()
+elif len(coincidencias) == 1:
+    # Un solo curso coincide: ese es el elegido
+    indice_elegido = coincidencias[0]
+else:
+    # Si varios cursos coinciden, el usuario elige uno de la lista
+    opciones = []
+    for indice in coincidencias:
+        fila = datos.loc[indice]
+        if COL_NOMBRE in datos.columns:
+            opciones.append(f"{fila[COL_CODIGO]} – {fila[COL_NOMBRE]}")
+        else:
+            opciones.append(str(fila[COL_CODIGO]))
+    elegido = st.selectbox("Encontramos varios cursos, elige uno:", opciones)
+    indice_elegido = coincidencias[opciones.index(elegido)]   # posición del curso elegido
+
 
 # ---------- 9. FICHA DEL CURSO ----------
-# Buscamos la fila del curso elegido
-for indice, fila in cursos_filtrados.iterrows():
-    if str(fila[COL_CODIGO]).strip().upper() == codigo_escrito:
-        curso = fila
+# Tomamos la fila del curso elegido en la búsqueda
+curso = datos.loc[indice_elegido]
+codigo_escrito = str(curso[COL_CODIGO]).strip().upper()
 
 st.subheader(codigo_escrito)
-if "nombre" in datos.columns:
-    st.write("**Curso:**", curso["nombre"])
+if COL_NOMBRE in datos.columns:
+    st.write("**Curso:**", curso[COL_NOMBRE])
 st.write("**Tipo:**", curso["tipo"], " | **Créditos:**", curso["crédito"], " | **Requisito:**", curso[COL_REQUISITO])
 st.write("**Sumilla:**", curso["sumilla"])
 if "silabo" in datos.columns and str(curso["silabo"]) not in SIN_DATO:
