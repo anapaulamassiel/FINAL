@@ -79,3 +79,37 @@ if len(niveles_elegidos) == 0:
     st.stop()
 
 
+
+# ---------- 5. FILTRAR LOS CURSOS ----------
+
+filas_elegidas = []   
+# aquí guardaremos los números de fila de los cursos que sirven
+
+for indice, fila in datos.iterrows():                      # recorremos cada curso del Excel
+    especialidad_curso = str(fila[COL_ESPECIALIDAD]).strip()
+
+    # ¿El curso es de mi especialidad o es común para todos?
+    es_de_mi_especialidad = especialidad_curso == especialidad_excel or especialidad_curso == "todos"
+
+    # ¿El curso es de alguno de mis niveles?
+    if "nivel" in datos.columns:                            # solo si el Excel ya tiene la columna "nivel"
+        niveles_curso = str(fila["nivel"]).split(",")       # un curso puede tener varios niveles: "7, 8"
+        es_de_mi_nivel = False
+        for nivel in niveles_curso:
+            nivel = nivel.strip().replace(".0", "")         # "5.0" -> "5"
+            if nivel.isdigit() and int(nivel) in niveles_elegidos:
+                es_de_mi_nivel = True
+    else:
+        es_de_mi_nivel = True                               # sin columna "nivel" se muestran todos
+
+    # El curso se muestra si cumple las dos condiciones a la vez
+    if es_de_mi_especialidad and es_de_mi_nivel:
+        filas_elegidas.append(indice)
+
+cursos_filtrados = datos.loc[filas_elegidas]   # tabla solo con los cursos que cumplen
+
+# Aviso si el Excel todavía no tiene la columna "nivel"
+if "nivel" not in datos.columns:
+    st.info("Tu Excel aún no tiene la columna 'nivel', por eso se muestran los cursos de todos los niveles.")
+
+
