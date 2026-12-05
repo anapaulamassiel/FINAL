@@ -186,12 +186,4 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# Cargamos la hoja "base de datos " del archivo Excel.
-# header=0 indica que los nombres de las columnas se encuentran en la primera fila.
-datos = pd.read_excel(
-    "base de datos .xlsx",
-    sheet_name="Tabla",
-    header=0
-)
-
 
