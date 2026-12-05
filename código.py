@@ -8,11 +8,11 @@
 # 1. IMPORTACIÓN DE LIBRERÍAS
 # ------------------------------------------------------------
 
-import unicodedata
-import requests
+import matplotlib.pyplot as plt
+import folium
 import pandas as pd
 import streamlit as st
-from streamlit_option_menu import option_menu
+from streamlit_folium import st_folium
 
 
 # ------------------------------------------------------------
@@ -42,7 +42,7 @@ COL_ESPECIALIDAD = "especialidad "
 COL_PRACTICA = "clase práctica"
 COL_JP = "jp "
 COL_HORARIO_JP = "horario "     
-
+COL_REQUISITO = "curso requisito "
 # Columnas que tienen un valor por cada docente, separados por comas
 COLUMNAS_DOCENTE = ["docente", "horario", "calificación docente", "promedio ", "correo docente", "foto profesor"]
 
@@ -53,7 +53,6 @@ ESPECIALIDADES = {
     "Periodismo": "periodismo",
     "Publicidad": "publicidad",
 }
-NIVELES_VALIDOS = [5, 6, 7, 8, 9, 10]
 
 
 # Valores que significan "sin calificación" en el Excel
@@ -68,48 +67,89 @@ especialidad_excel = ESPECIALIDADES[especialidad_elegida]
 # responderá según a la información disponible del Excel
 
 
-# ---------- 5. PREGUNTA 2: NIVEL O NIVELES ----------
-st.header("2. Tu nivel")
-# multiselect permite elegir uno o varios niveles
-niveles_elegidos = st.multiselect("¿En qué nivel(es) estás?", NIVELES_VALIDOS, default=[5])
+# ---------- 5. PREGUNTA 2: CURSOS QUE YA APROBASTE ----------
+st.header("2. Cursos que ya aprobaste")
 
-# Si el usuario borró todos los niveles, detenemos la página hasta que elija uno
-if len(niveles_elegidos) == 0:
-    st.warning("Elige al menos un nivel.")
-    st.stop()
+# Armamos la lista de todos los códigos posibles:
+# los de la columna de cursos y también los que solo aparecen como requisito (ej. CCO131)
+todos_los_codigos = []
+for codigo in datos[COL_CODIGO]:
+    codigo = str(codigo).strip().upper()
+    if " " not in codigo and codigo not in todos_los_codigos:
+        todos_los_codigos.append(codigo)
+
+for requisito in datos[COL_REQUISITO]:
+    for parte in str(requisito).split("/"):            # "CCE220 / 1CCE11" -> ["CCE220 ", " 1CCE11"]
+        parte = parte.strip().upper()
+        if parte != "-" and parte != "NAN" and " " not in parte and parte not in todos_los_codigos:
+            todos_los_codigos.append(parte)
+
+todos_los_codigos.sort()                                # orden alfabético para encontrarlos fácil
+
+# multiselect permite marcar varios cursos a la vez
+aprobados = st.multiselect("Marca los cursos que ya aprobaste:", todos_los_codigos)
 
 
-
-# ---------- 5. FILTRAR LOS CURSOS ----------
+# ---------- 6. FILTRAR LOS CURSOS ----------
 
 filas_elegidas = []   
-# aquí guardaremos los números de fila de los cursos que sirven
+filas_especiales = []     
+# aquí guardaremos los números de fila de los cursos que sí puedes llevar y los que tienen requisito pero escrito como texto
 
-for indice, fila in datos.iterrows():                      # recorremos cada curso del Excel
+for indice, fila in datos.iterrows():                       # recorremos cada curso del Excel
+    codigo = str(fila[COL_CODIGO]).strip().upper()
     especialidad_curso = str(fila[COL_ESPECIALIDAD]).strip()
+    requisito = str(fila[COL_REQUISITO]).strip()
 
-    # ¿El curso es de mi especialidad o es común para todos?
+    # ¿El curso que deseo llevar es de mi especialidad o es común para todos?
     es_de_mi_especialidad = especialidad_curso == especialidad_excel or especialidad_curso == "todos"
 
-    # ¿El curso es de alguno de mis niveles?
-    if "nivel" in datos.columns:                            # solo si el Excel ya tiene la columna "nivel"
-        niveles_curso = str(fila["nivel"]).split(",")       # un curso puede tener varios niveles: "7, 8"
-        es_de_mi_nivel = False
-        for nivel in niveles_curso:
-            nivel = nivel.strip().replace(".0", "")         # "5.0" -> "5"
-            if nivel.isdigit() and int(nivel) in niveles_elegidos:
-                es_de_mi_nivel = True
-    else:
-        es_de_mi_nivel = True                               # sin columna "nivel" se muestran todos
+    # ¿Ya aprobé este curso? Si es así, no lo muestro
+    ya_aprobado = codigo in aprobados
 
-    # El curso se muestra si cumple las dos condiciones a la vez
-    if es_de_mi_especialidad and es_de_mi_nivel:
-        filas_elegidas.append(indice)
+    if es_de_mi_especialidad and not ya_aprobado:
+        if requisito == "-" or requisito == "nan":
+            # No tiene requisito: se puede llevar siempre
+            filas_elegidas.append(indice)
+        elif " " in requisito.replace(" / ", "/"):
+            # Tiene espacios aunque quitemos los " / ": es un texto como "Todos los OE hasta 9no"
+            filas_especiales.append(indice)
+        else:
+            # Uno o varios códigos separados por "/": revisamos que TODOS estén aprobados
+            cumple_requisitos = True
+            for parte in requisito.split("/"):
+                if parte.strip().upper() not in aprobados:
+                    cumple_requisitos = False
+            if cumple_requisitos:
+                filas_elegidas.append(indice)
 
-cursos_filtrados = datos.loc[filas_elegidas]   # tabla solo con los cursos que cumplen
 
-# Aviso si el Excel todavía no tiene la columna "nivel"
-if "nivel" not in datos.columns:
-    st.info("Tu Excel aún no tiene la columna 'nivel', por eso se muestran los cursos de todos los niveles.")
+# ---------- 6. LISTA DE CURSOS DISPONIBLES ----------
+st.header("3. Cursos que puedes llevar")
+
+if len(filas_elegidas) == 0 and len(filas_especiales) == 0:
+    st.warning("No se encontraron cursos. Revisa tu especialidad o marca los cursos que ya aprobaste.")
+    st.stop()
+
+# Elegimos qué columnas mostrar en la lista (solo las que existen en el Excel)
+columnas_lista = []
+for columna in [COL_CODIGO, "nombre", "tipo", "crédito", COL_REQUISITO]:
+    if columna in datos.columns:
+        columnas_lista.append(columna)
+
+st.write("✅ Cumples el requisito de estos cursos:")
+st.dataframe(datos.loc[filas_elegidas][columnas_lista], hide_index=True)
+
+if len(filas_especiales) > 0:
+    st.write("⚠️ Estos cursos tienen un requisito especial; verifica en tu plan de estudios si ya lo cumples:")
+    st.dataframe(datos.loc[filas_especiales][columnas_lista], hide_index=True)
+
+# Juntamos las dos listas: se puede consultar cualquiera de esos cursos
+cursos_filtrados = datos.loc[filas_elegidas + filas_especiales]
+
+# Guardamos los códigos válidos en una lista (para luego verificar con "in")
+codigos_validos = []
+for codigo in cursos_filtrados[COL_CODIGO]:
+    codigos_validos.append(str(codigo).strip().upper())
 
 
