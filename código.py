@@ -163,9 +163,25 @@ if codigo_escrito == "":
     st.info("Escribe un código de la lista de arriba.")
     st.stop()
 elif codigo_escrito not in codigos_validos:
-    st.error("Ese código no está en tu lista. Revisa e intenta de nuevo.")
-    st.stop()
+    # Buscamos el código en TODA la base de datos para explicar por qué no aparece en tu lista
+    encontrado = False
+    for indice, fila in datos.iterrows():
+        if str(fila[COL_CODIGO]).strip().upper() == codigo_escrito:
+            encontrado = True
+            especialidad_curso = str(fila[COL_ESPECIALIDAD]).strip()
+            requisito = str(fila[COL_REQUISITO]).strip()
 
+# Mostramos el motivo según el caso
+    if encontrado == False:
+        st.error("Ese código no existe en la base de datos. Revisa que esté bien escrito.")
+    elif codigo_escrito in aprobados:
+        st.error("Marcaste este curso como aprobado, por eso no aparece en tu lista.")
+    elif especialidad_curso != especialidad_excel and especialidad_curso != "todos":
+        st.error(f"Ese curso es de otra especialidad ({especialidad_curso}).")
+    else:
+        st.error(f"Aún no cumples el requisito de este curso: {requisito}. "
+                 "Si ya lo aprobaste, márcalo en la pregunta 2.")
+    st.stop()
 
 # ---------- 9. FICHA DEL CURSO ----------
 # Buscamos la fila del curso elegido
