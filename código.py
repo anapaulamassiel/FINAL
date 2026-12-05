@@ -22,7 +22,7 @@ from streamlit_option_menu import option_menu
 st.set_page_config(
   page_title="Buscador de cursos FCAC 2026-2",
   page_icon="👩🏽‍💻",
-  layout="wide"
+  layout="wide")
 
 # Título de la página
 st.title("Buscador de cursos FCAC 2026-2")
