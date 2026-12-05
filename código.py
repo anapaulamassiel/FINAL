@@ -186,4 +186,11 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+#Luego de haber personalizado nuestra página, creamos la barra lateral
+paginas = ["Inicio", "Mapa", "Recomendaciones", "Ranking", "¿Sin tiempo de elegir?"]
+# Creamos botones de navegación tomando la lista de páginas
+pagina_seleccionada = st.sidebar.selectbox('Selecciona una página', paginas)
+
+
+
 
