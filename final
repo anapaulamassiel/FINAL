@@ -1,6 +1,1 @@
-# python -m venv .venv
-# pip install Streamlit
-# pip install streamlit_option_menu
-# pip install streamlit.components.v1
-# python -m streamlit hello
-# python -m streamlit run final.py
+
