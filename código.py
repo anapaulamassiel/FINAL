@@ -152,31 +152,6 @@ codigos_validos = []
 for codigo in cursos_filtrados[COL_CODIGO]:
     codigos_validos.append(str(codigo).strip().upper())
 
-    filas_jp = []
-    # Recorremos según la cantidad de horarios de práctica
-    for i in range(len(horarios_jp)):
-        fila_jp = {"Horario de práctica": horarios_jp[i].strip()}
-        # Si faltan datos en alguna columna, usamos "-"
-        if i < len(jps):
-            fila_jp["Jefe de práctica"] = jps[i].strip()
-        else:
-            fila_jp["Jefe de práctica"] = "-"
-        if i < len(calificaciones_jp):
-            fila_jp["Calificación JP"] = calificaciones_jp[i].strip()
-        else:
-            fila_jp["Calificación JP"] = "-"
-        if i < len(correos_jp):
-            fila_jp["Correo JP"] = correos_jp[i].strip()
-        else:
-            fila_jp["Correo JP"] = "-"
-        filas_jp.append(fila_jp)
- 
-    st.dataframe(pd.DataFrame(filas_jp), hide_index=True)
-elif practica == 0:
-    st.write("Este curso no tiene clase práctica.")
-else:
-    st.write("No hay información de clase práctica para este curso.")
-
 
 # ---------- 8. PREGUNTA 3: CÓDIGO DEL CURSO ----------
 st.header("4. Elige un curso")
@@ -205,7 +180,6 @@ st.write("**Tipo:**", curso["tipo"], " | **Créditos:**", curso["crédito"], " |
 st.write("**Sumilla:**", curso["sumilla"])
 if "silabo" in datos.columns and str(curso["silabo"]) not in SIN_DATO:
     st.link_button("📄 Ver sílabo (PDF)", str(curso["silabo"]))
-
 
 # ---------- 10. SEPARAR LOS DATOS POR COMAS ----------
 # Ejemplo: "Ana, Jorge" -> ["Ana", "Jorge"]
@@ -240,7 +214,7 @@ for i in range(cantidad_docentes):
         else:
             docente[columna] = "-"
 
-    # Convertimos la calificación a número; "NT" o "NA" quedan como 0 para el ranking
+    # Convertimos la calificación a número; "NT" o "NA" o "-" quedan como 0 para el ranking
     calificacion = docente["calificación docente"]
     if calificacion not in SIN_DATO and calificacion.replace(".", "", 1).isdigit():
         docente["puntaje"] = float(calificacion)
