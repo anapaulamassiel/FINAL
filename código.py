@@ -189,8 +189,8 @@ st.markdown(
 
 #Luego de haber personalizado nuestra página, creamos la barra horizontal
 with st.sidebar:
-     opciones = option_menu("Bienvenidx a nuestro blog",['Nosotras', 'Experiencia', 'Resultados'] ,  
-          icons=['0-circle','1-circle', '2-circle'], menu_icon="cast", default_index=0, orientation="horizontal")
-          
-
-
+    with st.expander("Selecciona una sección", expanded=True): #Utilizamos st.expander para que el menu pueda ocultarse o mostrarse
+        opciones = option_menu (
+            menu_title=None, # Utilizamos None para que no aparesca el titulo/encabezado del menú
+            options=['Presentación', 'Discografía', 'Filmografía', 'Game', 'Espresso'], 
+            icons=['suit-heart-fill', 'suit-heart-fill', 'suit-heart-fill', 'suit-heart-fill', 'suit-heart-fill'], nu_icon="bookmark-heart", default_index=0)
