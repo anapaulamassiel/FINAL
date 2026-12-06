@@ -31,7 +31,7 @@ st.write("Encuentra tus cursos, docentes y horarios de la Facultad de Ciencias y
 
 
 # ---------- 3. LEER LA BASE DE DATOS ----------
-ARCHIVO = "base de datos.xlsx"                       
+ARCHIVO = "database.xlsx"                       
 hojas = pd.ExcelFile(ARCHIVO).sheet_names            
 datos = pd.read_excel(ARCHIVO, sheet_name=hojas[0])  
 # la primera hoja tiene los cursos
