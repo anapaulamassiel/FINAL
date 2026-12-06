@@ -48,6 +48,11 @@ COL_REQUISITO = "curso requisito "
 # Columnas que tienen un valor por cada docente, separados por comas
 COLUMNAS_DOCENTE = ["docente", "horario", "calificación docente", "promedio ", "correo docente", "foto profesor"]
 
+# Columnas de los pesos de evaluación (también separadas por comas, una por docente)
+COLUMNAS_PESOS = ["peso pc", "peso entregas", "peso parcial", "peso final"]
+ETIQUETAS_PESOS = ["Prácticas (PC)", "Entregas / trabajos", "Parcial", "Final"]
+COLORES_PESOS = ["#4C78A8", "#F58518", "#54A24B", "#E45756"]   # mismos colores en todos los gráficos
+
 # Diccionario: lo que ve el usuario : cómo está escrito en el Excel
 ESPECIALIDADES = {
     "Comunicación Audiovisual": "audiovisual",
@@ -252,7 +257,7 @@ if "silabo" in datos.columns and str(curso["silabo"]) not in SIN_DATO:
 # Cada posición de la lista corresponde al mismo docente en todas las columnas
 listas = {}   # diccionario: nombre de columna -> lista de valores
 
-for columna in COLUMNAS_DOCENTE:
+for columna in COLUMNAS_DOCENTE + COLUMNAS_PESOS:
     valores = []
     if columna in datos.columns:                 # solo si la columna existe en el Excel
         texto = str(curso[columna])
@@ -273,7 +278,7 @@ tabla_docentes = []   # lista de diccionarios, uno por docente
 
 for i in range(cantidad_docentes):
     docente = {}
-    for columna in COLUMNAS_DOCENTE:
+    for columna in COLUMNAS_DOCENTE + COLUMNAS_PESOS:
         # si a una columna le faltan valores, ponemos "-" para que no haya error
         if i < len(listas[columna]):
             docente[columna] = listas[columna][i]
@@ -357,6 +362,16 @@ else:
 # ---------- 14. GRÁFICOS DE PASTEL: pesos de cada evaluación ----------
 #Aplica para cursos con mas de un horario, no para los de un solo horario
 
+st.header("7. ¿Cómo evalúa cada docente?")
+
+tiene_pesos = False
+for columna in COLUMNAS_PESOS:
+    if columna in datos.columns:
+        tiene_pesos = True
+
+if tiene_pesos == False:
+    st.info("Agrega al Excel las columnas 'peso pc', 'peso entregas', 'peso parcial' y 'peso final' para ver los gráficos.")
+else:
     # Ordenamos los gráficos en filas de 3 (si hay menos de 3 docentes, una sola fila)
     if cantidad_docentes < 3:
         columnas_grafico = cantidad_docentes
@@ -393,6 +408,14 @@ else:
     while numero < filas_grafico * columnas_grafico:
         ejes[numero // columnas_grafico][numero % columnas_grafico].axis("off")
         numero = numero + 1
+
+    # Leyenda con los mismos colores para todos los gráficos
+    cuadros = []
+    for j in range(len(ETIQUETAS_PESOS)):
+        cuadros.append(plt.Rectangle((0, 0), 1, 1, color=COLORES_PESOS[j]))
+    figura.legend(cuadros, ETIQUETAS_PESOS, loc="lower center", ncol=4)
+
+    st.pyplot(figura)
 
 # ---------- 15. MAPA DE LA FACULTAD ----------
 
