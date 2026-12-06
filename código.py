@@ -318,7 +318,7 @@ for indice, docente in tabla_docentes.iterrows():
     st.write("✉️ **Correo:**", docente["correo docente"])
     puesto = puesto + 1
 
-# ---------- 13. CLASE PRÁCTICA (if / elif / else) ----------
+# ---------- 13. CLASE PRÁCTICA ----------
 st.header("6. Clase práctica")
 practica = curso[COL_PRACTICA]
 
@@ -354,8 +354,47 @@ elif practica == 0:
 else:
     st.write("No hay información de clase práctica para este curso.")
 
+# ---------- 14. GRÁFICOS DE PASTEL: pesos de cada evaluación ----------
+#Aplica para cursos con mas de un horario, no para los de un solo horario
 
-# ---------- 14. MAPA DE LA FACULTAD ----------
+    # Ordenamos los gráficos en filas de 3 (si hay menos de 3 docentes, una sola fila)
+    if cantidad_docentes < 3:
+        columnas_grafico = cantidad_docentes
+    else:
+        columnas_grafico = 3
+    filas_grafico = (cantidad_docentes + columnas_grafico - 1) // columnas_grafico   # redondeo hacia arriba
+
+    figura, ejes = plt.subplots(filas_grafico, columnas_grafico,
+                                figsize=(4 * columnas_grafico, 4 * filas_grafico + 0.6), squeeze=False)
+
+    numero = 0
+    for indice, docente in tabla_docentes.iterrows():
+        eje = ejes[numero // columnas_grafico][numero % columnas_grafico]   # fila y columna del gráfico
+        valores = []
+        colores = []
+        # Solo dibujamos las evaluaciones que tienen peso mayor a 0 ("?" o vacío se ignoran)
+        for j in range(len(COLUMNAS_PESOS)):
+            peso = docente[COLUMNAS_PESOS[j]]
+            if peso.replace(".", "", 1).isdigit() and float(peso) > 0:
+                valores.append(float(peso))
+                colores.append(COLORES_PESOS[j])
+
+        if len(valores) > 0:
+            eje.pie(valores, colors=colores, autopct="%1.0f%%", startangle=90,
+                    textprops={"color": "white", "weight": "bold"})
+        else:
+            # Pastel gris para los horarios sin información
+            eje.pie([1], colors=["#DDDDDD"])
+            eje.text(0, 0, "Sin datos", ha="center", va="center", color="#555555")
+        eje.set_title(f"{docente['horario']}\n{docente['docente']}", fontsize=9)
+        numero = numero + 1
+
+    # Ocultamos los espacios vacíos que sobran en la última fila
+    while numero < filas_grafico * columnas_grafico:
+        ejes[numero // columnas_grafico][numero % columnas_grafico].axis("off")
+        numero = numero + 1
+
+# ---------- 15. MAPA DE LA FACULTAD ----------
 
 st.header("8. Lugares importantes de la facultad")
 
